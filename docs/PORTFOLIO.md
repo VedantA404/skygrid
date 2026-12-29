@@ -19,7 +19,7 @@ public so the link works.
 >
 > SKYGRID tracks real aircraft using ADS-B data from the OpenSky Network and
 > turns the raw feed into something an operator could actually use: a live
-> map, monitoring zones, a traffic heatmap, alerts, flight-pattern
+> map, monitoring zones, alerts, flight-pattern
 > detection, proximity-conflict detection, incident records, investigation
 > case files, and historical replay — 10 modules in all.
 >
@@ -40,14 +40,14 @@ public so the link works.
 >   takeoff, landing, zone entry, altitude change, lost contact
 > • SQLite migrations that preserve data (and debugging one that silently
 >   rejected new alert types — the migration itself was the bug)
-> • Writing tests across the stack: 30 test files covering the alert,
+> • Writing tests across the stack: 29 test files covering the alert,
 >   pattern, and conflict engines, data-state logic, and migrations
 >
 > Stack: Next.js 16, React 19, TypeScript, MapLibre GL, Fastify, SQLite.
 >
 > Code: https://github.com/VedantA404/skygrid
 >
-> Screenshots below — dashboard, airspace heatmap, watchlist, analytics,
+> Screenshots below — dashboard, airspace, watchlist, analytics,
 > and investigations.
 >
 > #BuildInPublic #TypeScript #NextJS #Aviation #ADSB #WebDevelopment
@@ -57,7 +57,7 @@ public so the link works.
 > Shipped SKYGRID ✈️ — a live aviation intelligence platform for Mumbai
 > airspace, built on OpenSky ADS-B data.
 >
-> Live map + heatmap, monitoring zones, watchlist notifications, 13 alert
+> Live map, monitoring zones, watchlist notifications, 13 alert
 > types, pattern & conflict detection, incidents, investigations, replay.
 > Quota-aware caching so the UI never fakes "live" data: explicit
 > LIVE / STALE / DEMO states, 10-second refresh with a free OpenSky account.
@@ -73,7 +73,7 @@ public so the link works.
 | # | Screenshot | Caption (optional, in post or first comment) | Alt text |
 | :--- | :--- | :--- | :--- |
 | 1 | `docs/screenshots/dashboard.png` | Live dashboard — real Mumbai traffic, aircraft selected | SKYGRID dashboard showing live aircraft over Mumbai on a dark map, metrics strip, aircraft table, and a detail panel with telemetry |
-| 2 | `docs/screenshots/airspace-heatmap.png` | Airspace view with traffic heatmap + monitoring zones | Full-screen airspace map with a traffic heatmap layer and monitoring zone boundaries |
+| 2 | `docs/screenshots/airspace.png` | Airspace view with monitoring zones | Full-screen airspace map with monitoring zone boundaries |
 | 3 | `docs/screenshots/watchlist.png` | Watchlist — pinned aircraft with transition notifications | Watchlist page listing pinned aircraft with live status and notification history |
 | 4 | `docs/screenshots/analytics.png` | Analytics — altitude/speed bands, traffic over time | Analytics page with altitude and speed distribution charts and time-bucketed traffic |
 | 5 | `docs/screenshots/alerts.png` | Alerts — 13 types across zone, threshold, pattern, conflict | Alerts page listing triggered alerts with severity tags and acknowledge actions |
@@ -103,7 +103,7 @@ Software development angle:
 - Built an edge-triggered watchlist notification system (takeoff/landing,
   zone crossing, ±5,000 ft altitude change, lost contact) with cooldowns
   and anti-spam baselines, synced across browser tabs via localStorage.
-- Wrote 30 Vitest test files (16 frontend, 14 backend) covering data
+- Wrote 29 Vitest test files (15 frontend, 14 backend) covering data
   normalization, freshness-state logic, alert engines, and
   data-preserving SQLite schema migrations.
 
@@ -111,7 +111,7 @@ AI / data angle:
 
 - Engineered a real-time data pipeline ingesting ADS-B state vectors every
   10s, normalizing and persisting observations for historical analytics,
-  heatmaps, and replay.
+  and replay.
 - Developed rule-based flight-pattern detection (loitering, unusual
   altitude/speed behaviour, route deviation, sustained climb/descent) and
   pairwise proximity-conflict detection over live traffic.
@@ -131,7 +131,7 @@ already points at `dashboard.png`.
 | File | Page / state to capture |
 | :--- | :--- |
 | `dashboard.png` | Dashboard, LIVE badge visible, one airborne aircraft selected so the detail panel shows telemetry + altitude profile, table visible |
-| `airspace-heatmap.png` | Airspace page, heatmap toggled ON with point-count indicator visible, at least one monitoring zone drawn |
+| `airspace.png` | Airspace page, zones panel open, at least one monitoring zone drawn |
 | `watchlist.png` | Watchlist page with 3–5 pinned aircraft showing mixed live status; notification history if any events exist |
 | `analytics.png` | Analytics page after the app has run a while (charts populated, not empty) |
 | `alerts.png` | Alerts page with several unacknowledged alerts of different types/severities |

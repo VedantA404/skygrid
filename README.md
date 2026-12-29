@@ -32,7 +32,7 @@ it never labels cached data as live.
 | Module | What you get |
 | :--- | :--- |
 | **Dashboard** | Live MapLibre map, metrics strip (tracked / airborne / on ground / altitude / speed), searchable aircraft table, detail panel with telemetry, flight intelligence, altitude profile, and history |
-| **Airspace** | Full-screen live map, user-drawn monitoring zones, traffic heatmap (last-hour history, falling back to live positions) |
+| **Airspace** | Full-screen live map, user-drawn monitoring zones |
 | **Watchlist** | Pin up to 50 aircraft; live status page plus transition notifications — takeoff/landing, zone entry/exit, ±5,000 ft altitude change, lost contact / back in feed |
 | **Analytics** | Altitude and speed bands, time-bucketed traffic, zone occupancy |
 | **Alerts** | 13 alert types (zone, threshold, pattern, proximity conflict) with configurable rules, acknowledge workflow |
@@ -201,7 +201,7 @@ npm --prefix server test    # backend tests (Vitest)
 npm run build               # frontend production build
 ```
 
-30 test files (16 frontend, 14 backend) cover normalization, data-state
+29 test files (15 frontend, 14 backend) cover normalization, data-state
 logic, alert/pattern/conflict engines, investigations, replay, watchlist
 events, settings, and database migrations.
 
@@ -215,7 +215,7 @@ skygrid/
 │   │                   # investigations, replay, settings
 │   ├── components/     # map, dashboard, shell, UI primitives
 │   ├── hooks/          # data polling + freshness state
-│   ├── lib/            # api client, settings, watchlist, units, heatmap
+│   ├── lib/            # api client, settings, watchlist, units
 │   └── __tests__/      # frontend tests
 ├── server/
 │   └── src/

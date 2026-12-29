@@ -149,7 +149,7 @@ export function AnalyticsDashboard() {
             />
             <SummaryCard
               icon={MapPin}
-              label="Heatmap Points"
+              label="Geo-tagged Positions"
               value={fmtCount(data.heatmapPoints.length)}
               sub={`Valid geo-tagged positions`}
             />

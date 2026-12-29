@@ -12,12 +12,10 @@ import {
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { AircraftDisplay, AircraftHistoryPoint, AppMode } from '@/types/aircraft';
-import type { HeatmapPoint } from '@/types/analytics';
 import type { ConflictEventRecord } from '@/types/conflicts';
 import { createAircraftMarkerSVG, createGroundMarkerSVG } from '@/components/aircraft/AircraftMarker';
 import { MapControls } from './MapControls';
 import { useSettings } from '@/lib/settings';
-import { buildHeatmapGeoJSON, heatmapSignature } from '@/lib/heatmap';
 
 const DEFAULT_CENTER: [number, number] = [72.8777, 19.076]; // Mumbai
 const DEFAULT_ZOOM = 8;
@@ -110,10 +108,6 @@ interface MapViewProps {
   connectionState?: AppMode;
   /** Historical position points for selected aircraft */
   historyPoints?: AircraftHistoryPoint[];
-  /** Heatmap points from analytics endpoint */
-  heatmapPoints?: HeatmapPoint[];
-  /** Whether to render the heatmap layer */
-  showHeatmap?: boolean;
   /** Optional experimental conflict separation pairs to highlight on map */
   conflictPairs?: ConflictEventRecord[];
 }
@@ -127,8 +121,6 @@ export function MapView({
   isDemo = false,
   connectionState,
   historyPoints,
-  heatmapPoints,
-  showHeatmap = false,
   conflictPairs = [],
 }: MapViewProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
@@ -146,16 +138,9 @@ export function MapView({
   const fallbackStyleRef = useRef(fallbackStyle);
   fallbackStyleRef.current = fallbackStyle;
   const prevDarkMapRef = useRef<boolean | null>(null);
-  // Latest heatmap props, so the styledata handler can re-apply data +
-  // visibility after setStyle wipes sources/layers (dark/light toggle).
-  const heatmapRef = useRef({ points: heatmapPoints, show: showHeatmap });
-  heatmapRef.current = { points: heatmapPoints, show: showHeatmap };
-  // Last dataset actually pushed into the GeoJSON source. Guards against
-  // re-tiling identical data on every aircraft poll / styledata event.
-  const heatmapSignatureRef = useRef<string | null>(null);
 
   // Switch basemap when the dark-map setting changes (markers are DOM
-  // elements and survive; trail/heatmap layers are re-added on styledata).
+  // elements and survive; trail layers are re-added on styledata).
   useEffect(() => {
     if (prevDarkMapRef.current === null) {
       prevDarkMapRef.current = darkMap;
@@ -170,47 +155,6 @@ export function MapView({
 
   const ensureTrailLayers = useCallback((map: MapLibreMap) => {
     if (!map.isStyleLoaded()) return false;
-
-    // ── Heatmap source & layer (must be BEFORE trail and marker layers) ──
-    if (!map.getSource('heatmap-source')) {
-      map.addSource('heatmap-source', {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] },
-      });
-    }
-
-    if (!map.getLayer('heatmap-layer')) {
-      map.addLayer({
-        id: 'heatmap-layer',
-        type: 'heatmap',
-        source: 'heatmap-source',
-        paint: {
-          // Weight comes from the GeoJSON property buildHeatmapGeoJSON sets.
-          'heatmap-weight': ['get', 'weight'],
-          // Strong enough that ~30 live points (or sparse history) are
-          // unmistakable at the default zoom 8, not a faint brown smudge:
-          // larger radius, higher intensity, and a colour ramp that is
-          // already visible at very low density (steel-cyan -> amber -> red).
-          'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 0, 1.5, 8, 2.4, 14, 3],
-          'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 0, 15, 7, 35, 8, 45, 10, 65, 14, 90],
-          'heatmap-opacity': 0.85,
-          'heatmap-color': [
-            'interpolate',
-            ['linear'],
-            ['heatmap-density'],
-            0, 'rgba(0,0,0,0)',
-            0.05, 'rgba(87,183,199,0.55)',
-            0.25, 'rgba(64,190,140,0.7)',
-            0.45, 'rgba(217,164,65,0.8)',
-            0.7, 'rgba(230,110,40,0.9)',
-            1, 'rgba(220,50,30,1)',
-          ],
-        },
-        layout: {
-          visibility: 'none',
-        },
-      });
-    }
 
     // Line source for historical trajectory
     if (!map.getSource('selected-aircraft-trail')) {
@@ -306,31 +250,6 @@ export function MapView({
     return true;
   }, []);
 
-  // Push current heatmap data + visibility into the map. Safe to call
-  // repeatedly; creates source/layer first if a style switch removed them.
-  const renderHeatmap = useCallback((map: MapLibreMap) => {
-    // If a style switch wiped the source, the recreated one starts empty,
-    // so forget the signature and force the next setData through.
-    if (!map.getSource('heatmap-source')) heatmapSignatureRef.current = null;
-    if (!ensureTrailLayers(map)) return;
-    const source = map.getSource('heatmap-source') as GeoJSONSource | undefined;
-    if (!source) return;
-    const { points, show } = heatmapRef.current;
-    const visible = Boolean(show && points && points.length > 0);
-    const signature = heatmapSignature(points, visible);
-    if (signature !== heatmapSignatureRef.current) {
-      heatmapSignatureRef.current = signature;
-      source.setData(
-        visible ? buildHeatmapGeoJSON(points!) : { type: 'FeatureCollection', features: [] },
-      );
-    }
-    if (map.getLayer('heatmap-layer')) {
-      const visibility = visible ? 'visible' : 'none';
-      if (map.getLayoutProperty('heatmap-layer', 'visibility') !== visibility) {
-        map.setLayoutProperty('heatmap-layer', 'visibility', visibility);
-      }
-    }
-  }, [ensureTrailLayers]);
 
   // Initialise map
   useEffect(() => {
@@ -370,14 +289,10 @@ export function MapView({
 
     map.on('load', () => {
       ensureTrailLayers(map);
-      renderHeatmap(map);
     });
 
     map.on('styledata', () => {
       ensureTrailLayers(map);
-      // setStyle (dark/light toggle) recreates the heatmap source empty
-      // and hidden — re-apply current data/visibility every time.
-      renderHeatmap(map);
     });
 
     map.addControl(new AttributionControl({ compact: true }), 'bottom-right');
@@ -516,17 +431,6 @@ export function MapView({
     }
   }, [aircraft, selectedIcao, historyPoints, ensureTrailLayers]);
 
-  // Update heatmap layer when heatmapPoints or showHeatmap changes.
-  // If the style is still loading, the styledata handler re-applies it.
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    if (map.isStyleLoaded()) {
-      renderHeatmap(map);
-    } else {
-      map.once('styledata', () => renderHeatmap(map));
-    }
-  }, [heatmapPoints, showHeatmap, renderHeatmap]);
 
   useEffect(() => {
     const map = mapRef.current;
